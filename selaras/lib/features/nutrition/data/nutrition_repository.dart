@@ -1,0 +1,83 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/food_models.dart';
+
+class NutritionRepository {
+  final SupabaseClient _supabase;
+
+  NutritionRepository(this._supabase);
+
+  /// Fetch today's food logs for current user
+  Future<List<FoodLog>> getTodayFoodLogs() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return [];
+
+    try {
+      final now = DateTime.now();
+      final startOfDay = DateTime(now.year, now.month, now.day).toIso8601String();
+      final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59).toIso8601String();
+
+      final response = await _supabase
+          .from('food_logs')
+          .select()
+          .eq('user_id', user.id)
+          .gte('logged_at', startOfDay)
+          .lte('logged_at', endOfDay)
+          .order('logged_at', ascending: false);
+
+      return (response as List)
+          .map((json) => FoodLog.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /// Search food from Supabase food_database
+  Future<List<FoodItem>> searchFoodDatabase(String query) async {
+    try {
+      var builder = _supabase.from('food_database').select();
+      if (query.trim().isNotEmpty) {
+        builder = builder.ilike('name', '%$query%');
+      }
+
+      final response = await builder.limit(30);
+      return (response as List)
+          .map((json) => FoodItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /// Add new food log
+  Future<FoodLog?> addFoodLog(FoodLog log) async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return null;
+
+    try {
+      final data = log.toJson();
+      data['user_id'] = user.id;
+
+      final response = await _supabase
+          .from('food_logs')
+          .insert(data)
+          .select()
+          .single();
+
+      return FoodLog.fromJson(response);
+    } catch (e) {
+      rethrow;
+    }
+  }
+}
+
+// Riverpod Providers
+final nutritionRepositoryProvider = Provider<NutritionRepository>((ref) {
+  return NutritionRepository(Supabase.instance.client);
+});
+
+final todayFoodLogsProvider = FutureProvider.autoDispose<List<FoodLog>>((ref) async {
+  final repo = ref.watch(nutritionRepositoryProvider);
+  return repo.getTodayFoodLogs();
+});
