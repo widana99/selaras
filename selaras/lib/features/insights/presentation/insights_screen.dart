@@ -52,10 +52,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         ],
 
       ),
-      body: asyncProfile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Terjadi kesalahan: $err')),
-        data: (profile) {
+      body: Builder(
+        builder: (context) {
+          final profile = asyncProfile.value;
           final weight = profile?.weightKg ?? 65.0;
           final height = profile?.heightCm ?? 170.0;
           final age = profile?.age ?? 25;

@@ -26,7 +26,8 @@ class NutritionRepository {
           .eq('user_id', user.id)
           .gte('logged_at', startOfDay)
           .lte('logged_at', endOfDay)
-          .order('logged_at', ascending: false);
+          .order('logged_at', ascending: false)
+          .timeout(const Duration(seconds: 4));
 
       return (response as List)
           .map((json) => FoodLog.fromJson(json as Map<String, dynamic>))
@@ -47,7 +48,7 @@ class NutritionRepository {
         builder = builder.ilike('name', '%$query%');
       }
 
-      final response = await builder.limit(30);
+      final response = await builder.limit(30).timeout(const Duration(seconds: 4));
       return (response as List)
           .map((json) => FoodItem.fromJson(json as Map<String, dynamic>))
           .toList();
@@ -72,7 +73,8 @@ class NutritionRepository {
           .from('food_logs')
           .insert(data)
           .select()
-          .single();
+          .single()
+          .timeout(const Duration(seconds: 4));
 
       return FoodLog.fromJson(response);
     } catch (e) {

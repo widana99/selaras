@@ -20,7 +20,8 @@ class FinanceRepository {
           .from('transactions')
           .select('*, transaction_categories(*)')
           .eq('user_id', user.id)
-          .order('transaction_date', ascending: false);
+          .order('transaction_date', ascending: false)
+          .timeout(const Duration(seconds: 4));
 
       return (response as List)
           .map((json) => Transaction.fromJson(json as Map<String, dynamic>))
@@ -46,7 +47,8 @@ class FinanceRepository {
           .from('transactions')
           .insert(data)
           .select('*, transaction_categories(*)')
-          .single();
+          .single()
+          .timeout(const Duration(seconds: 4));
 
       return Transaction.fromJson(response);
     } catch (e) {

@@ -20,7 +20,8 @@ class ProfileRepository {
           .from('users_profile')
           .select()
           .eq('id', user.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 4));
 
       if (response == null) return null;
       return UserProfile.fromJson(response);
@@ -37,7 +38,10 @@ class ProfileRepository {
     try {
       final user = client.auth.currentUser;
       if (user == null) return;
-      await client.from('users_profile').upsert(profile.toJson());
+      await client
+          .from('users_profile')
+          .upsert(profile.toJson())
+          .timeout(const Duration(seconds: 4));
     } catch (_) {}
   }
 }
@@ -55,3 +59,4 @@ final userProfileProvider = FutureProvider.autoDispose<UserProfile?>((ref) async
   final repo = ref.watch(profileRepositoryProvider);
   return repo.getUserProfile();
 });
+

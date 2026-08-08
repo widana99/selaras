@@ -24,7 +24,8 @@ class HydrationRepository {
           .select('amount_ml')
           .eq('user_id', user.id)
           .gte('logged_at', startOfDay)
-          .lte('logged_at', endOfDay);
+          .lte('logged_at', endOfDay)
+          .timeout(const Duration(seconds: 4));
 
       int total = 0;
       for (final item in (response as List)) {
@@ -49,7 +50,7 @@ class HydrationRepository {
         'user_id': user.id,
         'amount_ml': amountMl,
         'logged_at': DateTime.now().toIso8601String(),
-      });
+      }).timeout(const Duration(seconds: 4));
     } catch (_) {}
   }
 }

@@ -172,10 +172,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ],
       ),
-      body: asyncProfile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Terjadi kesalahan: $err')),
-        data: (profile) {
+      body: Builder(
+        builder: (context) {
+          final profile = asyncProfile.value;
           final fullName = profile?.fullName ?? 'Pengguna Selaras';
           final weight = profile?.weightKg ?? 65.0;
           final height = profile?.heightCm ?? 170.0;
