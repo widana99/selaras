@@ -18,3 +18,29 @@ Thumbs.db
 
 # Misc logs
 *.log
+
+# Credentials — NEVER push
+**/core/constants/supabase_config.dart
+*.env
+*.env.*
+
+# APK / AAB binaries
+*.apk
+*.aab
+
+# Local utility scripts
+extract.ps1
+extract_prd.py
+read_docx.ps1
+prd_text.txt
+
+# PRD / internal documents
+Selaras_PRD.docx
+
+# Database schema & seed (contains full DB structure)
+supabase_schema_and_seed.sql
+
+# Signing keys
+*.jks
+*.keystore
+key.properties

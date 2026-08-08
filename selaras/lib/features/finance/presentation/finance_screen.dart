@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../data/finance_repository.dart';
 import '../models/transaction.dart';
 
@@ -32,7 +33,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final result = await context.push<Transaction>('/finance/add');
           if (result != null) {
@@ -40,8 +41,8 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
           }
         },
         backgroundColor: AppColors.teal,
-        icon: const Icon(Icons.add_rounded),
-        label: Text('Transaksi', style: AppTypography.buttonSmall),
+        tooltip: 'Tambah Transaksi',
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       ),
       body: asyncTransactions.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -68,134 +69,160 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
           final anomalousTx = expenseTransactions.where((t) => t.amount > (avgExpense * 2.2) && t.amount > 100000).toList();
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Monthly Summary Card
-                SelarasCard(
-                  accentColor: AppColors.teal,
-                  accentLabel: 'RINGKASAN KEUANGAN SAYA',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: ResponsiveContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Monthly Summary Card
+                  SelarasCard(
+                    accentColor: AppColors.teal,
+                    accentLabel: 'RINGKASAN KEUANGAN SAYA',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Total Saldo Bersih', style: AppTypography.caption),
+                        const SizedBox(height: 4),
+                        Text(
+                          AppUtils.formatRupiah(balance),
+                          style: AppTypography.ledgerLarge.copyWith(
+                            color: balance >= 0 ? AppColors.teal : AppColors.brick,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.tealLight,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.arrow_downward_rounded,
+                                            color: AppColors.income, size: 16),
+                                        const SizedBox(width: 4),
+                                        Text('Pemasukan', style: AppTypography.caption),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      AppUtils.formatRupiah(totalIncome),
+                                      style: AppTypography.ledgerSmall.copyWith(
+                                          color: AppColors.income),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.brickLight,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.arrow_upward_rounded,
+                                            color: AppColors.expense, size: 16),
+                                        const SizedBox(width: 4),
+                                        Text('Pengeluaran', style: AppTypography.caption),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      AppUtils.formatRupiah(totalExpense),
+                                      style: AppTypography.ledgerSmall.copyWith(
+                                          color: AppColors.expense),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Auto-Sync Bank & E-Wallet Banner Button — Overflow Safe
+                  ElevatedButton.icon(
+                    onPressed: () => context.push('/finance/sync'),
+                    icon: const Icon(Icons.sync_alt_rounded, size: 20),
+                    label: const Text(
+                      '⚡ Auto-Sync Notifikasi Bank & E-Wallet (BCA, Mandiri, GoPay, OVO)',
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.teal,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Action Buttons Row — Fitted & Overflow Safe
+                  Row(
                     children: [
-                      Text('Total Saldo Bersih', style: AppTypography.caption),
-                      const SizedBox(height: 4),
-                      Text(
-                        AppUtils.formatRupiah(balance),
-                        style: AppTypography.ledgerLarge.copyWith(
-                          color: balance >= 0 ? AppColors.teal : AppColors.brick,
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => context.push('/scanner/receipt'),
+                          icon: const Icon(Icons.document_scanner_rounded, size: 18),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Scan Struk'),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.teal,
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.tealLight,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.arrow_downward_rounded,
-                                          color: AppColors.income, size: 16),
-                                      const SizedBox(width: 4),
-                                      Text('Pemasukan', style: AppTypography.caption),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    AppUtils.formatRupiah(totalIncome),
-                                    style: AppTypography.ledgerSmall.copyWith(
-                                        color: AppColors.income),
-                                  ),
-                                ],
-                              ),
-                            ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/finance/savings'),
+                          icon: const Icon(Icons.savings_rounded, size: 18),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Tabungan'),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: AppColors.brickLight,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.arrow_upward_rounded,
-                                          color: AppColors.expense, size: 16),
-                                      const SizedBox(width: 4),
-                                      Text('Pengeluaran', style: AppTypography.caption),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    AppUtils.formatRupiah(totalExpense),
-                                    style: AppTypography.ledgerSmall.copyWith(
-                                        color: AppColors.expense),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.teal,
+                            side: const BorderSide(color: AppColors.teal),
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
                           ),
-                        ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/finance/budgets'),
+                          icon: const Icon(Icons.pie_chart_outline_rounded, size: 18),
+                          label: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Budget'),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.teal,
+                            side: const BorderSide(color: AppColors.teal),
+                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                // Phase 2 Action Buttons Row
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () => context.push('/scanner/receipt'),
-                        icon: const Icon(Icons.document_scanner_rounded, size: 18),
-                        label: const Text('Scan Struk'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.teal,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push('/finance/savings'),
-                        icon: const Icon(Icons.savings_rounded, size: 18),
-                        label: const Text('Tabungan'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.teal,
-                          side: const BorderSide(color: AppColors.teal),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push('/finance/budgets'),
-                        icon: const Icon(Icons.pie_chart_outline_rounded, size: 18),
-                        label: const Text('Budget'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.teal,
-                          side: const BorderSide(color: AppColors.teal),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 20),
 
                 // Anomaly Detection Warning Banner
@@ -390,7 +417,8 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 const SizedBox(height: 80),
               ],
             ),
-          );
+          ),
+        );
         },
       ),
     );

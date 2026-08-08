@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../../../core/utils/app_utils.dart';
 import '../data/hydration_repository.dart';
 
@@ -64,10 +65,10 @@ class _HydrationScreenState extends ConsumerState<HydrationScreen> {
           final progress = (waterConsumed / _waterTarget).clamp(0.0, 1.0);
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
+            child: ResponsiveContainer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
                 const SizedBox(height: 20),
                 // Water Drop Visual Progress
                 Container(
@@ -126,7 +127,8 @@ class _HydrationScreenState extends ConsumerState<HydrationScreen> {
                 const SizedBox(height: 40),
               ],
             ),
-          );
+          ),
+        );
         },
       ),
     );

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 
 import '../../../core/constants/supabase_config.dart';
 
@@ -47,7 +47,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           return true;
         }
       } catch (e) {
-        debugPrint('Lazy init failed: $e');
+        debugPrint('Supabase init failed: $e');
       }
       return false;
     }
@@ -61,22 +61,31 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       final isInit = await _ensureSupabase();
       if (!isInit) {
-        throw Exception('Supabase belum dikonfigurasi. Mohon periksa SupabaseConfig.');
+        throw Exception('Supabase belum terkonfigurasi dengan benar.');
       }
 
-      final response = await Supabase.instance.client.auth.signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+      final response = await Supabase.instance.client.auth
+          .signUp(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          )
+          .timeout(
+            const Duration(seconds: 12),
+            onTimeout: () {
+              throw Exception('Waktu koneksi habis. Silakan periksa koneksi internet Anda.');
+            },
+          );
 
       if (!mounted) return;
 
       if (response.user != null) {
-        // Create empty profile row
         try {
-          await Supabase.instance.client.from('users_profile').upsert({
-            'id': response.user!.id,
-          });
+          await Supabase.instance.client
+              .from('users_profile')
+              .upsert({
+                'id': response.user!.id,
+              })
+              .timeout(const Duration(seconds: 5));
         } catch (_) {}
 
         if (!mounted) return;
@@ -85,12 +94,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } on AuthException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+        SnackBar(
+          content: Text('Gagal Mendaftar: ${e.message}'),
+          backgroundColor: AppColors.brick,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Terjadi kesalahan: $e')),
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColors.brick,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -101,29 +122,34 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        child: SingleChildScrollView(
+          child: ResponsiveContainer(
+            maxWidth: 480,
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 30),
                   Text(
-                    'Buat Akun',
-                    style: AppTypography.h1,
+                    'Buat Akun Baru',
+                    style: AppTypography.heading(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.teal,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Mulai perjalanan mengelola dirimu.',
+                    'Mulai perjalanan hidup selarasmu bersama kami.',
                     style: AppTypography.caption.copyWith(fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 36),
 
+                  // Email field
                   SelarasTextField(
                     controller: _emailController,
                     label: 'Email',
@@ -138,6 +164,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   const SizedBox(height: 16),
 
+                  // Password field
                   SelarasTextField(
                     controller: _passwordController,
                     label: 'Password',
@@ -157,11 +184,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                   const SizedBox(height: 16),
 
+                  // Confirm Password field
                   SelarasTextField(
                     controller: _confirmPasswordController,
                     label: 'Konfirmasi Password',
                     hint: 'Ulangi password',
-                    prefixIcon: Icons.lock_outlined,
+                    prefixIcon: Icons.lock_clock_outlined,
                     suffixIcon: _obscureConfirm
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
@@ -169,14 +197,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         setState(() => _obscureConfirm = !_obscureConfirm),
                     obscureText: _obscureConfirm,
                     validator: (v) {
-                      if (v != _passwordController.text) {
-                        return 'Password tidak cocok';
-                      }
+                      if (v == null || v.isEmpty) return 'Konfirmasi password wajib diisi';
+                      if (v != _passwordController.text) return 'Password tidak cocok';
                       return null;
                     },
                   ),
                   const SizedBox(height: 24),
 
+                  // Register button
                   ElevatedButton(
                     onPressed: _isLoading ? null : _register,
                     child: _isLoading
@@ -188,10 +216,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Daftar'),
+                        : const Text('Daftar Akun'),
                   ),
                   const SizedBox(height: 16),
 
+                  // Guest / Offline Mode button
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/home'),
+                    icon: const Icon(Icons.person_outline_rounded, color: AppColors.teal),
+                    label: Text(
+                      'Masuk sebagai Tamu (Mode Lokal)',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.teal,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.teal),
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Login link
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

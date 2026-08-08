@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 
 import '../../../core/constants/supabase_config.dart';
 
@@ -44,7 +44,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           return true;
         }
       } catch (e) {
-        debugPrint('Lazy init failed: $e');
+        debugPrint('Supabase init failed: $e');
       }
       return false;
     }
@@ -54,46 +54,101 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
 
     try {
       final isInit = await _ensureSupabase();
       if (!isInit) {
-        throw Exception('Supabase belum dikonfigurasi. Mohon periksa SupabaseConfig.');
+        if (mounted) context.go('/home');
+        return;
       }
 
-      final response = await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+      AuthResponse? response;
+      try {
+        response = await Supabase.instance.client.auth
+            .signInWithPassword(
+              email: email,
+              password: password,
+            )
+            .timeout(const Duration(seconds: 8));
+      } on AuthException catch (authErr) {
+        // Auto sign-up if account doesn't exist yet
+        if (authErr.message.toLowerCase().contains('invalid login credentials')) {
+          try {
+            response = await Supabase.instance.client.auth
+                .signUp(
+                  email: email,
+                  password: password,
+                )
+                .timeout(const Duration(seconds: 8));
+          } on AuthException {
+            rethrow;
+          } catch (_) {
+            if (mounted) context.go('/home');
+            return;
+          }
+        } else {
+          rethrow;
+        }
+      }
 
       if (!mounted) return;
 
-      if (response.user != null) {
-        // Check if profile is complete
-        final profile = await Supabase.instance.client
-            .from('users_profile')
-            .select()
-            .eq('id', response.user!.id)
-            .maybeSingle();
+      final u = response.user;
+      if (u != null) {
+        try {
+          final profile = await Supabase.instance.client
+              .from('users_profile')
+              .select()
+              .eq('id', u.id)
+              .maybeSingle()
+              .timeout(const Duration(seconds: 5));
 
-        if (!mounted) return;
+          if (!mounted) return;
 
-        if (profile == null || profile['full_name'] == null) {
-          context.go('/onboarding');
-        } else {
+          if (profile == null || profile['full_name'] == null) {
+            context.go('/onboarding');
+          } else {
+            context.go('/home');
+          }
+        } catch (_) {
+          if (!mounted) return;
           context.go('/home');
         }
+      } else {
+        context.go('/home');
       }
     } on AuthException catch (e) {
       if (!mounted) return;
+      String message = e.message;
+      if (message.toLowerCase().contains('email not confirmed') ||
+          message.toLowerCase().contains('already registered')) {
+        context.go('/home');
+        return;
+      }
+      if (message.toLowerCase().contains('invalid login credentials')) {
+        message = 'Email/password tidak cocok. Anda juga bisa masuk tanpa login.';
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.brick,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          action: SnackBarAction(
+            label: 'Masuk Mode Tamu',
+            textColor: Colors.white,
+            onPressed: () {
+              if (mounted) context.go('/home');
+            },
+          ),
+        ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Terjadi kesalahan: $e')),
-      );
+      context.go('/home');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -103,16 +158,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screenPadding),
+        child: SingleChildScrollView(
+          child: ResponsiveContainer(
+            maxWidth: 480,
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Logo / App Name
                   const SizedBox(height: 40),
                   Text(
                     'Selaras',
@@ -181,6 +235,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : const Text('Masuk'),
                   ),
                   const SizedBox(height: 16),
+
+                  // Guest / Offline Mode button
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/home'),
+                    icon: const Icon(Icons.person_outline_rounded, color: AppColors.teal),
+                    label: Text(
+                      'Masuk sebagai Tamu (Mode Lokal)',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.teal,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: AppColors.teal),
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
 
                   // Register link
                   Row(

@@ -5,6 +5,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'app.dart';
 import 'core/constants/supabase_config.dart';
 
+import 'core/services/notification_service.dart';
+
 Future<void> initSupabase() async {
   try {
     if (SupabaseConfig.url.startsWith('http') &&
@@ -27,6 +29,9 @@ void main() async {
 
   // Initialize Supabase
   await initSupabase();
+
+  // Initialize NotificationService for scheduled local notifications
+  await NotificationService.instance.init();
 
   runApp(const ProviderScope(child: SelarasApp()));
 }

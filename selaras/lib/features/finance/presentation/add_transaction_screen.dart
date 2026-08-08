@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../data/finance_repository.dart';
 import '../models/transaction.dart';
 
@@ -88,8 +89,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         title: Text('Tambah Transaksi', style: AppTypography.h3),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        child: Form(
+        child: ResponsiveContainer(
+          maxWidth: 600,
+          child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,6 +287,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

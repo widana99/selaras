@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../../../core/services/open_food_facts_service.dart';
 import '../../nutrition/data/nutrition_repository.dart';
 import '../../nutrition/models/food_models.dart';
@@ -170,10 +171,10 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
         title: Text('Scan Barcode Makanan', style: AppTypography.h3),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: ResponsiveContainer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Info Card
             Container(
               padding: const EdgeInsets.all(16),
@@ -515,8 +516,9 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _MacroBadge extends StatelessWidget {

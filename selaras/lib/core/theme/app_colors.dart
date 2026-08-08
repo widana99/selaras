@@ -43,9 +43,17 @@ class AppColors {
   static const Color cardBackground = Color(0xFFFFFFFF);
   static const Color surfaceElevated = Color(0xFFFCFBF8);
 
+  // === Dark Mode Tokens ===
+  static const Color paperDark = Color(0xFF181A16);
+  static const Color inkDark = Color(0xFFE8EAE3);
+  static const Color inkLightDark = Color(0xFFA0A398);
+  static const Color cardBackgroundDark = Color(0xFF22251F);
+  static const Color dividerDark = Color(0xFF34382F);
+
   // === Semantic ===
   static const Color success = Color(0xFF2E7D32);
   static const Color successLight = Color(0xFFE8F5E9);
   static const Color income = teal;
   static const Color expense = brick;
 }
+

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 
 import '../../finance/data/finance_repository.dart';
 import '../../nutrition/data/nutrition_repository.dart';
@@ -26,7 +26,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final todayStr = DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(DateTime.now());
+    final todayStr = AppUtils.formatDateIndo(DateTime.now());
 
     final asyncTransactions = ref.watch(transactionsProvider);
     final asyncFood = ref.watch(todayFoodLogsProvider);
@@ -74,6 +74,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.picture_as_pdf_outlined, color: AppColors.teal),
+            tooltip: 'Cetak Laporan PDF',
+            onPressed: () => context.push('/reports'),
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh_rounded, color: AppColors.ink),
             onPressed: () {
               ref.invalidate(transactionsProvider);
@@ -92,71 +97,116 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ref.invalidate(userProfileProvider);
         },
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildGreetingCard(profile?.fullName),
-              const SizedBox(height: 20),
+          child: ResponsiveContainer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildGreetingCard(profile?.fullName),
+                const SizedBox(height: 16),
 
-              _buildFinanceCard(context, todayIncome, todayExpense),
-              const SizedBox(height: 16),
-
-              _buildNutritionCard(context, caloriesConsumed, calorieTarget),
-              const SizedBox(height: 16),
-
-              Row(
-                children: [
-                  Expanded(child: _buildWaterCard(context, waterMl, waterTarget)),
-                  const SizedBox(width: 12),
-                  Expanded(child: _buildVitaminCard(context)),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              Text('Pencatatan Cepat', style: AppTypography.h4),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickActionButton(
-                      label: '+ Transaksi',
-                      color: AppColors.teal,
-                      icon: Icons.add_card_rounded,
-                      onTap: () async {
-                        await context.push('/finance/add');
-                        ref.invalidate(transactionsProvider);
-                      },
+                // PDF Export Banner
+                SelarasCard(
+                  accentColor: AppColors.teal,
+                  onTap: () => context.push('/reports'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.teal.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.description_outlined, color: AppColors.teal, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Ekspor Laporan Jurnal Selaras', style: AppTypography.bodyBold),
+                              Text('Cetak ringkasan PDF keuangan & gizi terpadu', style: AppTypography.caption),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.inkLight),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _QuickActionButton(
-                      label: '+ Makanan',
-                      color: AppColors.ochre,
-                      icon: Icons.restaurant_rounded,
-                      onTap: () async {
-                        await context.push('/nutrition/add');
-                        ref.invalidate(todayFoodLogsProvider);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _QuickActionButton(
-                      label: '+ Air',
-                      color: AppColors.dustyBlue,
-                      icon: Icons.local_drink_rounded,
-                      onTap: () async {
-                        await context.push('/hydration');
-                        ref.invalidate(todayWaterProvider);
-                      },
-                    ),
+                ),
+                const SizedBox(height: 16),
+
+                if (context.isMobile) ...[
+                  _buildFinanceCard(context, todayIncome, todayExpense),
+                  const SizedBox(height: 16),
+                  _buildNutritionCard(context, caloriesConsumed, calorieTarget),
+                ] else ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _buildFinanceCard(context, todayIncome, todayExpense)),
+                      const SizedBox(width: 16),
+                      Expanded(child: _buildNutritionCard(context, caloriesConsumed, calorieTarget)),
+                    ],
                   ),
                 ],
-              ),
-              const SizedBox(height: 30),
-            ],
+
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(child: _buildWaterCard(context, waterMl, waterTarget)),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildVitaminCard(context)),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                Text('Pencatatan Cepat', style: AppTypography.h4),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickActionButton(
+                        label: '+ Transaksi',
+                        color: AppColors.teal,
+                        icon: Icons.add_card_rounded,
+                        onTap: () async {
+                          await context.push('/finance/add');
+                          ref.invalidate(transactionsProvider);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickActionButton(
+                        label: '+ Makanan',
+                        color: AppColors.ochre,
+                        icon: Icons.restaurant_rounded,
+                        onTap: () async {
+                          await context.push('/nutrition/add');
+                          ref.invalidate(todayFoodLogsProvider);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _QuickActionButton(
+                        label: '+ Air',
+                        color: AppColors.dustyBlue,
+                        icon: Icons.local_drink_rounded,
+                        onTap: () async {
+                          await context.push('/hydration');
+                          ref.invalidate(todayWaterProvider);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 30),
+              ],
+            ),
           ),
         ),
       ),

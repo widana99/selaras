@@ -60,20 +60,48 @@ class BillReminderItem {
 }
 
 class RemindersRepository {
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
 
-  RemindersRepository(this._client);
+  RemindersRepository([this._client]);
 
   Future<List<SupplementItem>> getSupplements() async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
+    final client = _client;
+    if (client == null) return [];
 
-    final response = await _client
-        .from('supplements')
-        .select()
-        .eq('user_id', userId);
+    try {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return [];
 
-    return (response as List).map((json) => SupplementItem.fromJson(json)).toList();
+      final response = await client
+          .from('supplements')
+          .select()
+          .eq('user_id', userId)
+          .order('schedule_time', ascending: true);
+
+      return (response as List).map((json) => SupplementItem.fromJson(json)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<List<BillReminderItem>> getBillReminders() async {
+    final client = _client;
+    if (client == null) return [];
+
+    try {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return [];
+
+      final response = await client
+          .from('bill_reminders')
+          .select()
+          .eq('user_id', userId)
+          .order('due_date', ascending: true);
+
+      return (response as List).map((json) => BillReminderItem.fromJson(json)).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<void> addSupplement({
@@ -81,36 +109,21 @@ class RemindersRepository {
     required String dosage,
     required String scheduleTime,
   }) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return;
+    final client = _client;
+    if (client == null) return;
 
-    await _client.from('supplements').insert({
-      'user_id': userId,
-      'name': name,
-      'dosage': dosage,
-      'schedule_time': scheduleTime,
-      'is_taken_today': false,
-    });
-  }
+    try {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return;
 
-  Future<void> toggleSupplementTaken(String id, bool currentState) async {
-    await _client
-        .from('supplements')
-        .update({'is_taken_today': !currentState})
-        .eq('id', id);
-  }
-
-  Future<List<BillReminderItem>> getBillReminders() async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
-
-    final response = await _client
-        .from('bill_reminders')
-        .select()
-        .eq('user_id', userId)
-        .order('due_date', ascending: true);
-
-    return (response as List).map((json) => BillReminderItem.fromJson(json)).toList();
+      await client.from('supplements').insert({
+        'user_id': userId,
+        'name': name,
+        'dosage': dosage,
+        'schedule_time': scheduleTime,
+        'is_taken_today': false,
+      });
+    } catch (_) {}
   }
 
   Future<void> addBillReminder({
@@ -118,32 +131,80 @@ class RemindersRepository {
     required double amount,
     required DateTime dueDate,
   }) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return;
+    final client = _client;
+    if (client == null) return;
 
-    await _client.from('bill_reminders').insert({
-      'user_id': userId,
-      'title': title,
-      'amount': amount,
-      'due_date': dueDate.toIso8601String(),
-      'is_paid': false,
-    });
+    try {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return;
+
+      await client.from('bill_reminders').insert({
+        'user_id': userId,
+        'title': title,
+        'amount': amount,
+        'due_date': dueDate.toIso8601String(),
+        'is_paid': false,
+      });
+    } catch (_) {}
+  }
+
+  Future<void> toggleSupplementTaken(String id, bool currentState) async {
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      await client
+          .from('supplements')
+          .update({'is_taken_today': !currentState})
+          .eq('id', id);
+    } catch (_) {}
   }
 
   Future<void> toggleBillPaid(String id, bool currentState) async {
-    await _client
-        .from('bill_reminders')
-        .update({'is_paid': !currentState})
-        .eq('id', id);
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      await client
+          .from('bill_reminders')
+          .update({'is_paid': !currentState})
+          .eq('id', id);
+    } catch (_) {}
+  }
+
+  Future<void> deleteSupplement(String id) async {
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      await client.from('supplements').delete().eq('id', id);
+    } catch (_) {}
+  }
+
+  Future<void> deleteBillReminder(String id) async {
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      await client.from('bill_reminders').delete().eq('id', id);
+    } catch (_) {}
   }
 }
 
 final supplementsProvider = FutureProvider<List<SupplementItem>>((ref) async {
-  final repo = RemindersRepository(Supabase.instance.client);
-  return repo.getSupplements();
+  try {
+    final repo = RemindersRepository(Supabase.instance.client);
+    return repo.getSupplements();
+  } catch (_) {
+    return [];
+  }
 });
 
 final billRemindersProvider = FutureProvider<List<BillReminderItem>>((ref) async {
-  final repo = RemindersRepository(Supabase.instance.client);
-  return repo.getBillReminders();
+  try {
+    final repo = RemindersRepository(Supabase.instance.client);
+    return repo.getBillReminders();
+  } catch (_) {
+    return [];
+  }
 });

@@ -2,21 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HydrationRepository {
-  final SupabaseClient _supabase;
+  final SupabaseClient? _supabase;
 
-  HydrationRepository(this._supabase);
+  HydrationRepository([this._supabase]);
 
   /// Fetch total water consumed today in ml
   Future<int> getTodayWaterMl() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return 0;
+    final client = _supabase;
+    if (client == null) return 0;
 
     try {
+      final user = client.auth.currentUser;
+      if (user == null) return 0;
+
       final now = DateTime.now();
       final startOfDay = DateTime(now.year, now.month, now.day).toIso8601String();
       final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59).toIso8601String();
 
-      final response = await _supabase
+      final response = await client
           .from('water_logs')
           .select('amount_ml')
           .eq('user_id', user.id)
@@ -35,24 +38,29 @@ class HydrationRepository {
 
   /// Log water intake
   Future<void> addWaterLog(int amountMl) async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return;
+    final client = _supabase;
+    if (client == null) return;
 
     try {
-      await _supabase.from('water_logs').insert({
+      final user = client.auth.currentUser;
+      if (user == null) return;
+
+      await client.from('water_logs').insert({
         'user_id': user.id,
         'amount_ml': amountMl,
         'logged_at': DateTime.now().toIso8601String(),
       });
-    } catch (e) {
-      rethrow;
-    }
+    } catch (_) {}
   }
 }
 
 // Riverpod Providers
 final hydrationRepositoryProvider = Provider<HydrationRepository>((ref) {
-  return HydrationRepository(Supabase.instance.client);
+  try {
+    return HydrationRepository(Supabase.instance.client);
+  } catch (_) {
+    return HydrationRepository(null);
+  }
 });
 
 final todayWaterProvider = FutureProvider.autoDispose<int>((ref) async {

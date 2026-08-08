@@ -3,21 +3,24 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/food_models.dart';
 
 class NutritionRepository {
-  final SupabaseClient _supabase;
+  final SupabaseClient? _supabase;
 
-  NutritionRepository(this._supabase);
+  NutritionRepository([this._supabase]);
 
   /// Fetch today's food logs for current user
   Future<List<FoodLog>> getTodayFoodLogs() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return [];
+    final client = _supabase;
+    if (client == null) return [];
 
     try {
+      final user = client.auth.currentUser;
+      if (user == null) return [];
+
       final now = DateTime.now();
       final startOfDay = DateTime(now.year, now.month, now.day).toIso8601String();
       final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59).toIso8601String();
 
-      final response = await _supabase
+      final response = await client
           .from('food_logs')
           .select()
           .eq('user_id', user.id)
@@ -35,8 +38,11 @@ class NutritionRepository {
 
   /// Search food from Supabase food_database
   Future<List<FoodItem>> searchFoodDatabase(String query) async {
+    final client = _supabase;
+    if (client == null) return [];
+
     try {
-      var builder = _supabase.from('food_database').select();
+      var builder = client.from('food_database').select();
       if (query.trim().isNotEmpty) {
         builder = builder.ilike('name', '%$query%');
       }
@@ -52,14 +58,17 @@ class NutritionRepository {
 
   /// Add new food log
   Future<FoodLog?> addFoodLog(FoodLog log) async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return null;
+    final client = _supabase;
+    if (client == null) return null;
 
     try {
+      final user = client.auth.currentUser;
+      if (user == null) return null;
+
       final data = log.toJson();
       data['user_id'] = user.id;
 
-      final response = await _supabase
+      final response = await client
           .from('food_logs')
           .insert(data)
           .select()
@@ -67,14 +76,18 @@ class NutritionRepository {
 
       return FoodLog.fromJson(response);
     } catch (e) {
-      rethrow;
+      return null;
     }
   }
 }
 
 // Riverpod Providers
 final nutritionRepositoryProvider = Provider<NutritionRepository>((ref) {
-  return NutritionRepository(Supabase.instance.client);
+  try {
+    return NutritionRepository(Supabase.instance.client);
+  } catch (_) {
+    return NutritionRepository(null);
+  }
 });
 
 final todayFoodLogsProvider = FutureProvider.autoDispose<List<FoodLog>>((ref) async {

@@ -37,21 +37,28 @@ class SavingsGoal {
 }
 
 class SavingsRepository {
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
 
-  SavingsRepository(this._client);
+  SavingsRepository([this._client]);
 
   Future<List<SavingsGoal>> getSavingsGoals() async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return [];
+    final client = _client;
+    if (client == null) return [];
 
-    final response = await _client
-        .from('savings_goals')
-        .select()
-        .eq('user_id', userId)
-        .order('created_at', ascending: false);
+    try {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return [];
 
-    return (response as List).map((json) => SavingsGoal.fromJson(json)).toList();
+      final response = await client
+          .from('savings_goals')
+          .select()
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+
+      return (response as List).map((json) => SavingsGoal.fromJson(json)).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<void> addSavingsGoal({
@@ -59,16 +66,21 @@ class SavingsRepository {
     required double targetAmount,
     required DateTime? targetDate,
   }) async {
-    final userId = _client.auth.currentUser?.id;
-    if (userId == null) return;
+    final client = _client;
+    if (client == null) return;
 
-    await _client.from('savings_goals').insert({
-      'user_id': userId,
-      'title': title,
-      'target_amount': targetAmount,
-      'current_amount': 0.0,
-      'target_date': targetDate?.toIso8601String(),
-    });
+    try {
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) return;
+
+      await client.from('savings_goals').insert({
+        'user_id': userId,
+        'title': title,
+        'target_amount': targetAmount,
+        'current_amount': 0.0,
+        'target_date': targetDate?.toIso8601String(),
+      });
+    } catch (_) {}
   }
 
   Future<void> addDeposit({
@@ -76,14 +88,23 @@ class SavingsRepository {
     required double depositAmount,
     required double newTotalAmount,
   }) async {
-    await _client
-        .from('savings_goals')
-        .update({'current_amount': newTotalAmount})
-        .eq('id', goalId);
+    final client = _client;
+    if (client == null) return;
+
+    try {
+      await client
+          .from('savings_goals')
+          .update({'current_amount': newTotalAmount})
+          .eq('id', goalId);
+    } catch (_) {}
   }
 }
 
 final savingsGoalsProvider = FutureProvider<List<SavingsGoal>>((ref) async {
-  final repo = SavingsRepository(Supabase.instance.client);
-  return repo.getSavingsGoals();
+  try {
+    final repo = SavingsRepository(Supabase.instance.client);
+    return repo.getSavingsGoals();
+  } catch (_) {
+    return [];
+  }
 });

@@ -3,17 +3,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_profile.dart';
 
 class ProfileRepository {
-  final SupabaseClient _supabase;
+  final SupabaseClient? _supabase;
 
-  ProfileRepository(this._supabase);
+  ProfileRepository([this._supabase]);
 
   /// Fetch user profile from Supabase users_profile
   Future<UserProfile?> getUserProfile() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return null;
+    final client = _supabase;
+    if (client == null) return null;
 
     try {
-      final response = await _supabase
+      final user = client.auth.currentUser;
+      if (user == null) return null;
+
+      final response = await client
           .from('users_profile')
           .select()
           .eq('id', user.id)
@@ -25,11 +28,27 @@ class ProfileRepository {
       return null;
     }
   }
+
+  /// Update user profile
+  Future<void> updateUserProfile(UserProfile profile) async {
+    final client = _supabase;
+    if (client == null) return;
+
+    try {
+      final user = client.auth.currentUser;
+      if (user == null) return;
+      await client.from('users_profile').upsert(profile.toJson());
+    } catch (_) {}
+  }
 }
 
 // Riverpod Providers
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return ProfileRepository(Supabase.instance.client);
+  try {
+    return ProfileRepository(Supabase.instance.client);
+  } catch (_) {
+    return ProfileRepository(null);
+  }
 });
 
 final userProfileProvider = FutureProvider.autoDispose<UserProfile?>((ref) async {

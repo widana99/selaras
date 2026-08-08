@@ -45,12 +45,28 @@ class AppUtils {
 
   /// Format tanggal Indonesia: 1 Agustus 2026
   static String formatDateIndo(DateTime date) {
-    return DateFormat('d MMMM yyyy', 'id_ID').format(date);
+    try {
+      return DateFormat('d MMMM yyyy', 'id_ID').format(date);
+    } catch (_) {
+      try {
+        return DateFormat('d MMMM yyyy').format(date);
+      } catch (_) {
+        return '${date.day}/${date.month}/${date.year}';
+      }
+    }
   }
 
   /// Format tanggal singkat: 1 Agu
   static String formatDateShort(DateTime date) {
-    return DateFormat('d MMM', 'id_ID').format(date);
+    try {
+      return DateFormat('d MMM', 'id_ID').format(date);
+    } catch (_) {
+      try {
+        return DateFormat('d MMM').format(date);
+      } catch (_) {
+        return '${date.day}/${date.month}';
+      }
+    }
   }
 
   /// Format waktu: 08:30

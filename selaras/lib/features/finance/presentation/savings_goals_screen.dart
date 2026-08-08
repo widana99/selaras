@@ -130,11 +130,11 @@ class _SavingsGoalsScreenState extends ConsumerState<SavingsGoalsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: _showAddGoalDialog,
         backgroundColor: AppColors.teal,
-        icon: const Icon(Icons.add_rounded),
-        label: Text('Tambah Target', style: AppTypography.buttonSmall),
+        tooltip: 'Tambah Target',
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       ),
       body: asyncGoals.when(
         loading: () => const Center(child: CircularProgressIndicator()),

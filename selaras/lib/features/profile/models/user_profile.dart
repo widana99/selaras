@@ -8,6 +8,8 @@ class UserProfile {
   final String? gender; // 'male' or 'female'
   final String? activityLevel; // sedentary, light, moderate, active, very_active
   final double? monthlyIncome;
+  final List<String> allergies;
+  final List<String> healthConditions;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -20,6 +22,8 @@ class UserProfile {
     this.gender,
     this.activityLevel,
     this.monthlyIncome,
+    this.allergies = const [],
+    this.healthConditions = const [],
     this.createdAt,
     this.updatedAt,
   });
@@ -34,6 +38,12 @@ class UserProfile {
       gender: json['gender'] as String?,
       activityLevel: json['activity_level'] as String?,
       monthlyIncome: (json['monthly_income'] as num?)?.toDouble(),
+      allergies: json['allergies'] != null
+          ? List<String>.from(json['allergies'] as List)
+          : const [],
+      healthConditions: json['health_conditions'] != null
+          ? List<String>.from(json['health_conditions'] as List)
+          : const [],
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
           : null,
@@ -53,6 +63,8 @@ class UserProfile {
       'gender': gender,
       'activity_level': activityLevel,
       'monthly_income': monthlyIncome,
+      'allergies': allergies,
+      'health_conditions': healthConditions,
     };
   }
 
@@ -64,6 +76,8 @@ class UserProfile {
     String? gender,
     String? activityLevel,
     double? monthlyIncome,
+    List<String>? allergies,
+    List<String>? healthConditions,
   }) {
     return UserProfile(
       id: id,
@@ -74,6 +88,8 @@ class UserProfile {
       gender: gender ?? this.gender,
       activityLevel: activityLevel ?? this.activityLevel,
       monthlyIncome: monthlyIncome ?? this.monthlyIncome,
+      allergies: allergies ?? this.allergies,
+      healthConditions: healthConditions ?? this.healthConditions,
       createdAt: createdAt,
       updatedAt: DateTime.now(),
     );

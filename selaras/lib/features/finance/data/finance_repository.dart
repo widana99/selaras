@@ -3,17 +3,20 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/transaction.dart';
 
 class FinanceRepository {
-  final SupabaseClient _supabase;
+  final SupabaseClient? _supabase;
 
-  FinanceRepository(this._supabase);
+  FinanceRepository([this._supabase]);
 
   /// Fetch all transactions for current authenticated user
   Future<List<Transaction>> getTransactions() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return [];
+    final client = _supabase;
+    if (client == null) return [];
 
     try {
-      final response = await _supabase
+      final user = client.auth.currentUser;
+      if (user == null) return [];
+
+      final response = await client
           .from('transactions')
           .select('*, transaction_categories(*)')
           .eq('user_id', user.id)
@@ -29,14 +32,17 @@ class FinanceRepository {
 
   /// Add new transaction to Supabase
   Future<Transaction?> addTransaction(Transaction transaction) async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) return null;
+    final client = _supabase;
+    if (client == null) return null;
 
     try {
+      final user = client.auth.currentUser;
+      if (user == null) return null;
+
       final data = transaction.toJson();
       data['user_id'] = user.id;
 
-      final response = await _supabase
+      final response = await client
           .from('transactions')
           .insert(data)
           .select('*, transaction_categories(*)')
@@ -44,14 +50,18 @@ class FinanceRepository {
 
       return Transaction.fromJson(response);
     } catch (e) {
-      rethrow;
+      return null;
     }
   }
 }
 
 // Riverpod Providers
 final financeRepositoryProvider = Provider<FinanceRepository>((ref) {
-  return FinanceRepository(Supabase.instance.client);
+  try {
+    return FinanceRepository(Supabase.instance.client);
+  } catch (_) {
+    return FinanceRepository(null);
+  }
 });
 
 final transactionsProvider = FutureProvider.autoDispose<List<Transaction>>((ref) async {

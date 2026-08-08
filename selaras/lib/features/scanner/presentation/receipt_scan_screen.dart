@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../../../core/services/receipt_ocr_service.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/models/transaction.dart';
@@ -252,10 +253,10 @@ KEMBALI                Rp 11.500
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: ResponsiveContainer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Instructions Banner
             Container(
               padding: const EdgeInsets.all(16),
@@ -549,6 +550,7 @@ KEMBALI                Rp 11.500
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

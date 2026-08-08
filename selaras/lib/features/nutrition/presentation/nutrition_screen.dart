@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../shared/widgets/shared_widgets.dart';
+import '../../../shared/widgets/responsive_layout.dart';
 import '../data/nutrition_repository.dart';
 import '../data/weight_repository.dart';
 import '../models/food_models.dart';
@@ -78,7 +79,7 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final result = await context.push<FoodLog>('/nutrition/add');
           if (result != null) {
@@ -86,26 +87,45 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           }
         },
         backgroundColor: AppColors.ochre,
-        icon: const Icon(Icons.add_rounded),
-        label: Text('Catat Makanan', style: AppTypography.buttonSmall),
+        tooltip: 'Catat Makanan',
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.screenPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Phase 2 Barcode Scanner Action Button — ALWAYS VISIBLE
-            ElevatedButton.icon(
-              onPressed: () {
-                debugPrint('🔍 BARCODE BUTTON TAPPED — navigating to /scanner/barcode');
-                context.push('/scanner/barcode');
-              },
-              icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
-              label: const Text('Scan Barcode Produk Kemasan (Open Food Facts)'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.ochre,
-                minimumSize: const Size.fromHeight(44),
-              ),
+        child: ResponsiveContainer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+            // Scanner Action Buttons
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      context.push('/scanner/food');
+                    },
+                    icon: const Icon(Icons.camera_enhance_rounded, size: 18),
+                    label: const Text('Scan Kalori (AI)'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.ochre,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      context.push('/scanner/barcode');
+                    },
+                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                    label: const Text('Scan Barcode'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ink,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 20),
 
@@ -306,8 +326,9 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildMealSection(String title, List<FoodLog> logs, String mealType) {
     final sectionCal = logs.fold(0.0, (sum, f) => sum + f.calories);
